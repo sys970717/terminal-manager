@@ -1,6 +1,7 @@
 # Windows 설치파일(.exe)과 macOS 디스크 이미지(.dmg, Apple Silicon / Intel)를 빌드한다.
 # - 수동 실행(Actions 탭 → Run workflow) 또는 main 에 push: 결과물을 Actions 실행 화면의 Artifacts 로 올린다.
-# - v1.0.0 같은 태그를 push: 위 결과물을 GitHub Releases 에 붙인다.
+# - v1.0.0 같은 태그를 push: 두 빌드가 모두 끝난 뒤 release 작업이 결과물을 한꺼번에 GitHub Releases 에 올린다.
+#   릴리스는 한 번 공개되면 파일을 더 붙일 수 없으므로(immutable release), 빌드마다 따로 올리지 않는다.
 name: build
 
 on:
@@ -10,7 +11,7 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -40,9 +41,24 @@ jobs:
             release/*.exe
             release/*.dmg
           if-no-files-found: error
-      - if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+
+  release:
+    # 태그일 때만, Windows / macOS 빌드가 둘 다 성공한 뒤에 한 번 실행한다
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
         with:
+          pattern: terminal-manager-*
+          path: release
+          merge-multiple: true
+      - run: ls -l release
+      - uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: true
           files: |
             release/*.exe
             release/*.dmg
