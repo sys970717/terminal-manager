@@ -110,3 +110,21 @@ test('renderer 사전은 ko/en 키와 {placeholder} 가 같고 탭 메뉴 문구
     assert.ok(rKo[k] && rEn[k], k)
   }
 })
+
+// ───── 단축키가 터미널까지 가는지 (메뉴 / before-input-event) ─────
+
+test('키를 막는 toolkit 단축키 처리는 쓰지 않는다 (배포판에서 Ctrl+R 등이 터미널로 가지 않던 원인)', () => {
+  const s = read('src/main/index.ts')
+  assert.ok(!s.includes('watchWindowShortcuts'), 'watchWindowShortcuts 를 쓰면 안 된다')
+  assert.match(s, /installAppMenu\(\)/)
+  assert.match(s, /if \(is\.dev\) app\.on\('browser-window-created'/)
+})
+
+test('appMenu: Windows/Linux 는 메뉴 없음, macOS 메뉴에 새로고침·확대 역할이 없고, 막는 키는 F12 뿐', () => {
+  const s = read('src/main/appMenu.ts')
+  assert.match(s, /Menu\.setApplicationMenu\(null\)/)
+  for (const role of ['viewMenu', 'reload', 'forceReload', 'zoomIn', 'zoomOut', 'resetZoom'])
+    assert.ok(!s.includes(`'${role}'`), `${role} 가 메뉴에 있으면 안 된다`)
+  const codes = [...s.matchAll(/input\.code !== '(\w+)'/g)].map((m) => m[1])
+  assert.deepEqual(codes, ['F12'])
+})

@@ -613,7 +613,8 @@ kbd {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 20px;
+  /* 끊긴 탭의 다시 연결 바(아래 16px)를 가리지 않도록 그 위에 띄운다 */
+  bottom: 72px;
   transform: translateX(-50%);
   z-index: 60;
   background: #5a1d1d;
@@ -621,6 +622,78 @@ kbd {
   color: #fff;
   border-radius: 4px;
   padding: 8px 14px;
+}
+
+/* 안내(성공) 알림: 오류처럼 빨갛지 않게 */
+.toast.info {
+  background: #252526;
+  border-color: #3794ff;
+  color: #ddd;
+  max-width: calc(100% - 40px);
+  overflow-wrap: anywhere;
+}
+
+/* ───────────── 터미널 안 검색 ───────────── */
+.term-search {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #252526;
+  border: 1px solid #454545;
+  border-radius: 4px;
+  padding: 4px 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.term-search input {
+  width: 200px;
+  background: #3c3c3c;
+  border: 1px solid #3c3c3c;
+  color: #ddd;
+  border-radius: 3px;
+  padding: 3px 6px;
+  font-size: 13px;
+}
+
+.term-search input:focus {
+  outline: none;
+  border-color: #3794ff;
+}
+
+.term-search-count {
+  min-width: 56px;
+  color: #999;
+  font-size: 12px;
+  text-align: center;
+}
+
+.term-search button {
+  background: transparent;
+  border: none;
+  color: #ccc;
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.term-search button:hover {
+  background: #3c3c3c;
+}
+
+.term-search button:focus-visible {
+  outline: 2px solid #3794ff;
+}
+
+/* 다시 연결 버튼 안의 단축키 표시 */
+.reconnect-bar button kbd {
+  margin-left: 6px;
+  font-size: 11px;
+  opacity: 0.8;
 }
 
 /* ───────────── 연결 오류 / 재연결 바 ───────────── */

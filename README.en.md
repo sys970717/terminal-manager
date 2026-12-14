@@ -20,6 +20,13 @@ The app switches between Korean and English automatically based on your OS langu
 - **Quick Connect**: press `Ctrl+Shift+K` (macOS `Cmd+Shift+K`), type part of a name, host, or folder, then press Enter.
   You can also press Enter in the sidebar search box to connect.
 - Deleting a folder moves its sessions up to the parent folder, so sessions are never lost along with it.
+- **Export / import**: use the `⋯` button at the top of the sidebar, for example when moving to a new PC or sharing a server list.
+  - **Export sessions**: saves the folder structure and sessions (name, host, port, username, auth method, PEM key path) to one JSON file.
+    **Passwords and key passphrases are never included.** Server addresses and usernames are, so don't post the file publicly.
+  - **Import sessions**: imports an exported file into a new `Imported <date>` folder. Existing sessions are left untouched.
+  - **Import ~/.ssh/config**: turns `Host` entries (HostName, User, Port, IdentityFile) into sessions in an `SSH config <date>` folder.
+    Shared settings such as `Host *` are applied too. Hosts that use a jump host (`ProxyJump`) are skipped, since that isn't supported yet.
+  - Imported sessions have no saved password, so you enter it when you connect. If you imported from another PC, you may need to set the PEM key path again.
 
 ### 2. Easy SFTP
 
@@ -50,7 +57,12 @@ The app switches between Korean and English automatically based on your OS langu
 
 - Tabbed terminals: SSH tabs and local terminal tabs (Windows: PowerShell, macOS: your default login shell)
 - Proper UTF-8 display, automatic resizing, keepalive
-- A disconnected tab can reconnect with the `Reconnect` button. Connection errors explain the cause and how to fix it.
+- A disconnected tab reconnects with the `Reconnect` button or `Ctrl+Alt+R` (macOS `Cmd+Option+R`).
+  The shortcut only works on a disconnected tab; while connected it goes to the shell as usual. Connection errors explain the cause and how to fix it.
+- **Find in terminal**: `Ctrl+Shift+F` (macOS `Cmd+F`). Enter / `Shift+Enter` for next / previous, Esc to close.
+  Why not `Ctrl+F` on Windows: in vim, less and similar tools, `Ctrl+F` means "next page".
+- **Font size**: `Ctrl+=` / `Ctrl+-` / `Ctrl+0` (default), or `Ctrl+mouse wheel` (`Cmd` on macOS; trackpad pinch works too).
+  It applies to all tabs and is kept after restarting the app.
 - Selecting text copies it automatically; right-click in the terminal to paste
 
 ## Installation
@@ -88,6 +100,9 @@ Download the file for your OS from [Releases](../../releases).
 | Next / previous tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
 | Close tab | Middle-click the tab or `×` | Middle-click the tab or `×` |
 | Tab menu (Move to first / Open in new window) | Right-click the tab or `Shift+F10` | Right-click the tab |
+| Reconnect a disconnected SSH tab | `Ctrl+Alt+R` | `Cmd+Option+R` |
+| Find in terminal | `Ctrl+Shift+F` | `Cmd+F` |
+| Font larger / smaller / default | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | `Cmd+=` / `Cmd+-` / `Cmd+0` |
 
 Why `Ctrl+Shift+K` instead of `Ctrl+K`: in a shell, `Ctrl+K` means "delete to end of line".
 

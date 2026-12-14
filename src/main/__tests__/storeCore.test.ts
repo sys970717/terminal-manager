@@ -537,3 +537,90 @@ test('폴더 삭제 시 안의 세션은 상위로 올라가고 사라지지 않
   assert.equal(st.getTree().sessions.find((x) => x.id === s.id)!.folderId, parent.id)
   rmSync(dir, { recursive: true })
 })
+
+// ───────────── 가져오기 (importTree) ─────────────
+
+test('가져오기: 새 폴더 아래에 새 id 로 들어가고, 기존 세션은 그대로이며 비밀값은 없다', async () => {
+  const { dir, file } = tmpFile()
+  const st = createStore({ filePath: file, crypto: fakeCrypto(), ...quiet })
+  const mine = await st.saveSession(input({ name: '기존' }))
+  const n = await st.importTree(
+    {
+      folders: [
+        { id: 'x1', name: 'dev', parentId: null },
+        { id: 'x2', name: 'api', parentId: 'x1' }
+      ],
+      sessions: [
+        {
+          name: 'a',
+          folderId: 'x2',
+          host: '10.0.0.1',
+          port: 22,
+          username: 'u',
+          authType: 'password'
+        },
+        {
+          name: 'b',
+          folderId: null,
+          host: 'b.example.com',
+          port: 2222,
+          username: 'u',
+          authType: 'key',
+          keyPath: '/k.pem'
+        }
+      ]
+    },
+    '가져온 세션 2026-01-01'
+  )
+  assert.deepEqual(n, { folders: 2, sessions: 2 })
+
+  const tree = st.getTree()
+  const root = tree.folders.find((f) => f.name === '가져온 세션 2026-01-01')!
+  const dev = tree.folders.find((f) => f.name === 'dev')!
+  const api = tree.folders.find((f) => f.name === 'api')!
+  assert.equal(root.parentId, null)
+  assert.equal(dev.parentId, root.id)
+  assert.equal(api.parentId, dev.id)
+  assert.ok(![dev.id, api.id].includes('x1') && ![dev.id, api.id].includes('x2'), '새 id')
+
+  const a = tree.sessions.find((s) => s.name === 'a')!
+  const b = tree.sessions.find((s) => s.name === 'b')!
+  assert.equal(a.folderId, api.id)
+  assert.equal(b.folderId, root.id) // 폴더 없던 세션은 가져온 폴더 바로 아래
+  assert.equal(b.keyPath, '/k.pem')
+  assert.equal(a.hasPassword, false)
+  assert.equal(tree.sessions.find((s) => s.id === mine.id)!.folderId, null)
+
+  // 다시 읽어도 같다 (파일에 저장됨)
+  const again = createStore({ filePath: file, crypto: fakeCrypto(), ...quiet })
+  assert.equal(again.getTree().sessions.length, 3)
+  rmSync(dir, { recursive: true })
+})
+
+test('가져오기: 잘못된 세션이 섞여 있으면 아무것도 넣지 않는다 (저장 전 상태로 되돌림)', async () => {
+  const { dir, file } = tmpFile()
+  const st = createStore({ filePath: file, crypto: fakeCrypto(), ...quiet })
+  await st.saveSession(input({ name: '기존' }))
+  await assert.rejects(
+    st.importTree(
+      {
+        folders: [],
+        sessions: [
+          {
+            name: 'x',
+            folderId: null,
+            host: 'bad host!',
+            port: 22,
+            username: 'u',
+            authType: 'password'
+          }
+        ]
+      },
+      '가져온 세션'
+    )
+  )
+  const tree = st.getTree()
+  assert.equal(tree.sessions.length, 1)
+  assert.equal(tree.folders.length, 0)
+  rmSync(dir, { recursive: true })
+})

@@ -116,5 +116,15 @@ export const en: { [K in keyof typeof ko]: string } = {
   // 키 파일 선택 대화상자
   'dialog.keyFile.title': 'Select SSH private key',
   'dialog.keyFile.filterKeys': 'SSH keys',
-  'dialog.keyFile.filterAll': 'All files'
+  'dialog.keyFile.filterAll': 'All files',
+
+  // Session export / import
+  'export.dialogTitle': 'Export sessions',
+  'import.dialogTitle': 'Import sessions',
+  'import.sshConfigTitle': 'Select SSH config file (~/.ssh/config)',
+  'import.folderName': 'Imported {date}',
+  'import.sshConfigFolder': 'SSH config {date}',
+  'import.invalidFile': 'This is not a session file exported from terminal-manager.',
+  'import.tooLarge': 'The file is too large (over 5 MB).',
+  'import.tooMany': 'Too many items (up to {max}).'
 }

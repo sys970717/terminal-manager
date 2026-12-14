@@ -9,7 +9,15 @@ import { ConfirmDialog, InputDialog } from './components/Modal'
 import { errMsg } from './errors'
 import { setLang, t as tr, useLang, useT } from './i18n'
 import { LANG_LABEL, type Lang } from '../../shared/i18n'
-import type { ConnState, SessionInfo, SessionTree, WindowInit } from '../../shared/types'
+import type {
+  ConnState,
+  ImportResult,
+  SessionInfo,
+  SessionTree,
+  WindowInit
+} from '../../shared/types'
+import { fontKeyDelta, IS_MAC, keyIs, MOD, modKey } from './platform'
+import { changeFontSize, FONT_DEFAULT, setFontSize } from './fontSize'
 
 interface Tab {
   key: number
@@ -27,10 +35,6 @@ type DialogState =
 
 const EMPTY_TREE: SessionTree = { folders: [], sessions: [], encryptionAvailable: true }
 
-/** macOS 는 Cmd, 그 외는 Ctrl 을 단축키 기준 키로 쓴다 */
-const IS_MAC = navigator.userAgent.includes('Mac')
-const MOD = IS_MAC ? 'Cmd' : 'Ctrl'
-const modKey = (e: KeyboardEvent): boolean => (IS_MAC ? e.metaKey : e.ctrlKey)
 /** 로컬 탭은 셸을 지정하지 않고 main 이 OS 기본 셸(Windows: PowerShell, macOS: 로그인 셸)을 고른다 */
 // 지금 언어로 계산해야 하므로 상수가 아니라 함수 (이미 만든 탭의 제목은 그대로 둔다)
 const localTitle = (): string => (IS_MAC ? tr('tab.localTitleMac') : 'PowerShell')
@@ -64,7 +68,17 @@ function App(): React.JSX.Element {
   const menuRef = useRef<HTMLDivElement>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
   const [palette, setPalette] = useState(false)
-  const [toast, setToast] = useState('')
+  const [toast, setToastText] = useState('')
+  /** 안내 / 오류 구분. 오류는 setToast(빨강), 안내는 notify(중립색) */
+  const [toastInfo, setToastInfo] = useState(false)
+  const setToast = (msg: string): void => {
+    setToastInfo(false)
+    setToastText(msg)
+  }
+  const notify = (msg: string): void => {
+    setToastInfo(true)
+    setToastText(msg)
+  }
   const nextKey = useRef(1) // 이벤트 핸들러/콜백에서만 증가 (StrictMode 이중 실행 대비)
   // 전역 단축키 핸들러에서 최신 상태를 읽기 위한 ref
   const tabsRef = useRef(tabs)
@@ -112,7 +126,8 @@ function App(): React.JSX.Element {
 
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(''), 4000)
+    // 긴 안내(가져오기 결과 등)는 읽을 시간을 더 준다
+    const timer = setTimeout(() => setToastText(''), toast.length > 50 ? 8000 : 4000)
     return () => clearTimeout(timer)
   }, [toast])
 
@@ -138,14 +153,20 @@ function App(): React.JSX.Element {
   // 단축키 (터미널이 키를 먹기 전에 capture 단계에서 처리)
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (modKey(e) && e.shiftKey && e.code === 'KeyK') {
+      const fontDelta = fontKeyDelta(e)
+      if (modKey(e) && e.shiftKey && keyIs(e, 'KeyK', 'k')) {
         e.preventDefault()
         e.stopPropagation()
         setPalette(true)
-      } else if (modKey(e) && e.shiftKey && e.code === 'KeyT') {
+      } else if (modKey(e) && e.shiftKey && keyIs(e, 'KeyT', 't')) {
         e.preventDefault()
         e.stopPropagation()
         addLocalTab()
+      } else if (fontDelta !== undefined) {
+        e.preventDefault()
+        e.stopPropagation()
+        const size = fontDelta === 0 ? setFontSize(FONT_DEFAULT) : changeFontSize(fontDelta)
+        notify(tr('font.size', { size }))
       } else if (e.ctrlKey && e.code === 'Tab') {
         e.preventDefault()
         e.stopPropagation()
@@ -341,8 +362,44 @@ function App(): React.JSX.Element {
     }
   }
 
+  /** 가져오기 결과 안내: 몇 개를 어느 폴더로 넣었는지 + 건너뛴 항목 */
+  const importMessage = (r: ImportResult): string => {
+    const parts = [
+      r.sessions > 0 && r.folder
+        ? t('transfer.imported', { n: r.sessions, folder: r.folder })
+        : t('transfer.importedNone')
+    ]
+    if (r.skipped > 0) parts.push(t('transfer.skipped', { n: r.skipped }))
+    if (r.skippedProxy > 0) parts.push(t('transfer.skippedProxy', { n: r.skippedProxy }))
+    return parts.join(' ')
+  }
+
+  const runImport = async (fn: () => Promise<ImportResult | undefined>): Promise<void> => {
+    try {
+      const r = await fn()
+      if (!r) return // 취소
+      await reload()
+      notify(importMessage(r))
+    } catch (e) {
+      setToast(errMsg(e))
+    }
+  }
+
   const onSidebarAction = (a: SidebarAction): void => {
     switch (a.type) {
+      case 'exportSessions':
+        if (tree.sessions.length === 0) return notify(t('transfer.exportEmpty'))
+        window.api.sessions.exportFile().then(
+          (r) => r && notify(t('transfer.exported', { n: r.sessions, path: r.path })),
+          (e) => setToast(errMsg(e))
+        )
+        return
+      case 'importSessions':
+        void runImport(window.api.sessions.importFile)
+        return
+      case 'importSshConfig':
+        void runImport(window.api.sessions.importSshConfig)
+        return
       case 'open':
         return openSession(a.session)
       case 'newSession':
@@ -554,7 +611,7 @@ function App(): React.JSX.Element {
           }}
         />
       )}
-      {toast && <div className="toast">{toast}</div>}
+      {toast && <div className={`toast ${toastInfo ? 'info' : ''}`}>{toast}</div>}
     </div>
   )
 }
