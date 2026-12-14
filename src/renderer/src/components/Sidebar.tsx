@@ -16,6 +16,9 @@ export type SidebarAction =
   | { type: 'newFolder'; parentId: string | null }
   | { type: 'renameFolder'; folder: Folder }
   | { type: 'deleteFolder'; folder: Folder }
+  | { type: 'exportSessions' }
+  | { type: 'importSessions' }
+  | { type: 'importSshConfig' }
 
 interface Props {
   tree: SessionTree
@@ -217,6 +220,26 @@ export default function Sidebar({ tree, onAction, onMove }: Props): React.JSX.El
             onClick={() => onAction({ type: 'newFolder', parentId: selectedFolderId })}
           >
             {t('sidebar.addFolder')}
+          </button>
+          <button
+            title={t('sidebar.moreTitle')}
+            aria-label={t('sidebar.moreTitle')}
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect()
+              e.preventDefault()
+              e.stopPropagation()
+              setMenu({
+                x: Math.max(4, r.right - 220),
+                y: r.bottom + 2,
+                items: [
+                  { label: t('sidebar.export'), action: { type: 'exportSessions' } },
+                  { label: t('sidebar.import'), action: { type: 'importSessions' } },
+                  { label: t('sidebar.importSshConfig'), action: { type: 'importSshConfig' } }
+                ]
+              })
+            }}
+          >
+            ⋯
           </button>
         </div>
       </div>

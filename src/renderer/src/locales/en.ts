@@ -179,5 +179,30 @@ export const en: { [K in keyof typeof ko]: string } = {
   'files.delete.one': "Delete '{name}' from the server?",
   'files.delete.many': 'Delete {n} items from the server?',
   'files.delete.more': '... and {n} more',
-  'files.delete.dirWarn': 'Folders are deleted along with everything inside them.'
+  'files.delete.dirWarn': 'Folders are deleted along with everything inside them.',
+
+  // Session export / import
+  'sidebar.moreTitle': 'Export / import',
+  'sidebar.export': 'Export sessions…',
+  'sidebar.import': 'Import sessions…',
+  'sidebar.importSshConfig': 'Import ~/.ssh/config…',
+  'transfer.exportEmpty': 'There are no sessions to export.',
+  'transfer.exported': 'Exported {n} sessions (without passwords): {path}',
+  'transfer.imported':
+    'Imported {n} sessions into the "{folder}" folder. You will enter passwords when you connect.',
+  'transfer.importedNone': 'No sessions to import.',
+  'transfer.skipped': 'Skipped {n} entries that were not valid.',
+  'transfer.skippedProxy':
+    'Skipped {n} hosts that use a jump host (ProxyJump), which is not supported yet.',
+
+  // Font size
+  'font.size': 'Font size {size}',
+
+  // Search in terminal
+  'search.placeholder': 'Find in terminal',
+  'search.none': 'No results',
+  'search.many': '{n}+ results',
+  'search.prev': 'Previous (Shift+Enter)',
+  'search.next': 'Next (Enter)',
+  'search.close': 'Close (Esc)'
 }

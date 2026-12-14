@@ -10,6 +10,7 @@ import type { Folder, SessionInfo, SessionInput, SessionTree } from '../shared/t
 import { DecryptError } from './sshAuth.ts'
 import { validateSessionInput } from './validate.ts'
 import { t } from './i18n.ts'
+import type { TransferTree } from './sessionTransfer.ts'
 
 export interface StoredSession extends Omit<SessionInfo, 'hasPassword' | 'hasPassphrase'> {
   encPassword?: string
@@ -313,6 +314,42 @@ export function createStore(opts: StoreOptions): Store {
       })
     },
 
+    /**
+     * 가져오기: rootName 폴더를 새로 만들고 그 아래에 폴더·세션을 모두 새 id 로 넣는다.
+     * 기존 세션은 건드리지 않는다. 비밀번호는 가져오지 않는다 (접속할 때 묻는다).
+     */
+    importTree(
+      tree: TransferTree,
+      rootName: string
+    ): Promise<{ folders: number; sessions: number }> {
+      return mutate((st) => {
+        const root: Folder = { id: randomUUID(), name: rootName, parentId: null }
+        st.folders.push(root)
+        const idMap = new Map(tree.folders.map((f) => [f.id, randomUUID()]))
+        for (const f of tree.folders)
+          st.folders.push({
+            id: idMap.get(f.id)!,
+            name: f.name,
+            parentId: (f.parentId && idMap.get(f.parentId)) || root.id
+          })
+        for (const s of tree.sessions) {
+          const invalid = validateSessionInput(s)
+          if (invalid) throw new Error(invalid)
+          st.sessions.push({
+            id: randomUUID(),
+            name: s.name,
+            folderId: (s.folderId && idMap.get(s.folderId)) || root.id,
+            host: s.host,
+            port: s.port,
+            username: s.username,
+            authType: s.authType,
+            ...(s.authType === 'key' && s.keyPath ? { keyPath: s.keyPath } : {})
+          })
+        }
+        return { folders: tree.folders.length, sessions: tree.sessions.length }
+      })
+    },
+
     /** 테스트/디버그용: 메모리 상태 */
     _peek: () => load()
   }
@@ -327,6 +364,7 @@ export interface Store {
   deleteSession(id: string): Promise<void>
   move(kind: 'session' | 'folder', id: string, targetFolderId: string | null): Promise<void>
   duplicateSession(id: string): Promise<SessionInfo | undefined>
+  importTree(tree: TransferTree, rootName: string): Promise<{ folders: number; sessions: number }>
   /** 테스트/디버그용: 메모리 상태 */
   _peek(): StoreFile
 }

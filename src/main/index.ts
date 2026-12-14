@@ -2,7 +2,8 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { randomUUID } from 'crypto'
-import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { electronApp, is } from '@electron-toolkit/utils'
+import { installAppMenu, watchDevShortcuts } from './appMenu'
 import icon from '../../resources/icon.png?asset'
 import { registerTermHandlers, killAllTerms } from './terms'
 import { registerSessionHandlers } from './sessionStore'
@@ -91,12 +92,9 @@ app.whenReady().then(() => {
   // 개발 모드(npm run dev)에서도 macOS Dock 에 앱 아이콘이 보이게 (배포판은 icns 가 대신함)
   if (process.platform === 'darwin' && !app.isPackaged) app.dock?.setIcon(icon)
 
-  // Default open or close DevTools by F12 in development
-  // and ignore CommandOrControl + R in production.
-  // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
-  app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window)
-  })
+  // 새로고침·확대/축소 단축키가 없는 메뉴로 바꾼다 (키는 터미널로 그대로 간다). 개발 모드에서는 F12 로 개발자 도구
+  installAppMenu()
+  if (is.dev) app.on('browser-window-created', (_, window) => watchDevShortcuts(window))
 
   // 언어: OS 언어로 시작하고, 화면에서 고르면 바꾼다
   setLang(pickLang(app.getPreferredSystemLanguages()))

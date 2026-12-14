@@ -115,5 +115,15 @@ export const ko = {
   // 키 파일 선택 대화상자 (sessionStore.ts)
   'dialog.keyFile.title': 'SSH 개인키 선택',
   'dialog.keyFile.filterKeys': 'SSH 키',
-  'dialog.keyFile.filterAll': '모든 파일'
+  'dialog.keyFile.filterAll': '모든 파일',
+
+  // 세션 내보내기 / 가져오기 (sessionStore.ts, sessionTransfer.ts)
+  'export.dialogTitle': '세션 내보내기',
+  'import.dialogTitle': '세션 가져오기',
+  'import.sshConfigTitle': 'SSH 설정 파일(~/.ssh/config) 선택',
+  'import.folderName': '가져온 세션 {date}',
+  'import.sshConfigFolder': 'SSH config {date}',
+  'import.invalidFile': 'terminal-manager에서 내보낸 세션 파일이 아닙니다.',
+  'import.tooLarge': '파일이 너무 큽니다 (5MB 초과).',
+  'import.tooMany': '항목이 너무 많습니다 (최대 {max}개).'
 }

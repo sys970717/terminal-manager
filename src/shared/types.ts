@@ -40,6 +40,25 @@ export interface SessionInput {
   passphrase?: string
 }
 
+/** sessions:export 응답 (취소하면 undefined) */
+export interface ExportResult {
+  sessions: number
+  folders: number
+  path: string
+}
+
+/** sessions:import / sessions:importSshConfig 응답 (취소하면 undefined) */
+export interface ImportResult {
+  sessions: number
+  folders: number
+  /** 형식이 틀려 건너뛴 세션 수 */
+  skipped: number
+  /** ~/.ssh/config: 점프 호스트를 거쳐야 해서 건너뛴 Host 수 */
+  skippedProxy: number
+  /** 가져온 세션을 넣은 새 폴더 이름 (가져온 게 없으면 없음) */
+  folder?: string
+}
+
 export interface SessionTree {
   folders: Folder[]
   sessions: SessionInfo[]

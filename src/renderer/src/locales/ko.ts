@@ -176,5 +176,30 @@ export const ko = {
   'files.delete.one': "'{name}' 을(를) 서버에서 삭제할까요?",
   'files.delete.many': '{n}개 항목을 서버에서 삭제할까요?',
   'files.delete.more': '... 외 {n}개',
-  'files.delete.dirWarn': '폴더는 안의 내용까지 모두 지워집니다.'
+  'files.delete.dirWarn': '폴더는 안의 내용까지 모두 지워집니다.',
+
+  // 세션 내보내기 / 가져오기
+  'sidebar.moreTitle': '내보내기 / 가져오기',
+  'sidebar.export': '세션 내보내기…',
+  'sidebar.import': '세션 가져오기…',
+  'sidebar.importSshConfig': '~/.ssh/config 가져오기…',
+  'transfer.exportEmpty': '내보낼 세션이 없습니다.',
+  'transfer.exported': '세션 {n}개를 내보냈습니다 (비밀번호 제외): {path}',
+  'transfer.imported':
+    '세션 {n}개를 "{folder}" 폴더로 가져왔습니다. 비밀번호는 접속할 때 입력합니다.',
+  'transfer.importedNone': '가져올 세션이 없습니다.',
+  'transfer.skipped': '형식이 맞지 않는 {n}개는 건너뛰었습니다.',
+  'transfer.skippedProxy':
+    '점프 호스트(ProxyJump)를 쓰는 {n}개는 아직 지원하지 않아 건너뛰었습니다.',
+
+  // 글꼴 크기
+  'font.size': '글꼴 크기 {size}',
+
+  // 터미널 안 검색
+  'search.placeholder': '터미널에서 찾기',
+  'search.none': '없음',
+  'search.many': '{n}개 이상',
+  'search.prev': '이전 (Shift+Enter)',
+  'search.next': '다음 (Enter)',
+  'search.close': '닫기 (Esc)'
 }

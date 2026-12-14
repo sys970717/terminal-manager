@@ -5,7 +5,9 @@ import type {
   DiagGcResult,
   DiagRendererInfo,
   DiagSnapshot,
+  ExportResult,
   Folder,
+  ImportResult,
   RemoteListing,
   RemoveResult,
   SaveSessionResult,
@@ -85,7 +87,14 @@ const api = {
     deleteFolder: (id: string): Promise<void> => ipcRenderer.invoke('sessions:deleteFolder', id),
     move: (kind: 'session' | 'folder', id: string, target: string | null): Promise<void> =>
       ipcRenderer.invoke('sessions:move', kind, id, target),
-    pickKeyFile: (): Promise<string | undefined> => ipcRenderer.invoke('dialog:pickKeyFile')
+    pickKeyFile: (): Promise<string | undefined> => ipcRenderer.invoke('dialog:pickKeyFile'),
+    /** 저장할 파일은 main 이 대화상자로 묻는다. 비밀번호는 넣지 않는다. 취소하면 undefined */
+    exportFile: (): Promise<ExportResult | undefined> => ipcRenderer.invoke('sessions:export'),
+    /** 내보낸 파일을 골라 새 폴더로 가져온다. 취소하면 undefined */
+    importFile: (): Promise<ImportResult | undefined> => ipcRenderer.invoke('sessions:import'),
+    /** ~/.ssh/config 의 Host 항목을 새 폴더로 가져온다. 취소하면 undefined */
+    importSshConfig: (): Promise<ImportResult | undefined> =>
+      ipcRenderer.invoke('sessions:importSshConfig')
   },
   app: {
     /** OS 언어로 정한 기본 언어 */

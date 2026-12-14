@@ -2,7 +2,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
+import { SearchAddon, type ISearchOptions } from '@xterm/addon-search'
 import '@xterm/xterm/css/xterm.css'
+import { changeFontSize, getFontSize, useFontSize } from '../fontSize'
+import {
+  IS_MAC,
+  isReconnectKey,
+  isSearchKey,
+  RECONNECT_KEY_LABEL,
+  SEARCH_KEY_LABEL
+} from '../platform'
 import type { ConnState, UploadProgress } from '../../../shared/types'
 import { errMsg } from '../errors'
 import { termBus } from '../termBus'
@@ -14,6 +23,18 @@ import { useT } from '../i18n'
 // 탭 하나가 쌓을 수 있는 스크롤백 줄 수. 메모리 상한의 핵심 값이다 (xterm 은 줄마다 셀 버퍼를 보관).
 // 메모리 사용량을 줄이거나 늘리려면 이 값만 조정한다.
 const SCROLLBACK = 10000
+
+/** 검색 결과 강조 색 (#RRGGBB 형식만 받는다) */
+const SEARCH_OPTS: ISearchOptions = {
+  decorations: {
+    matchBackground: '#4b5563',
+    matchOverviewRuler: '#9ca3af',
+    activeMatchBackground: '#b7791f',
+    activeMatchColorOverviewRuler: '#f6ad55'
+  }
+}
+/** Ctrl+휠: 이만큼 굴릴 때마다 글꼴을 1 바꾼다 (트랙패드는 작은 값이 여러 번 온다) */
+const WHEEL_STEP = 50
 
 export type TermTarget = { kind: 'local'; shell?: string } | { kind: 'ssh'; sessionId: string }
 
@@ -77,6 +98,16 @@ export default function TerminalView({
   )
   const [remoteCwd, setRemoteCwd] = useState<string | null>(null)
   const [refreshTick, setRefreshTick] = useState(0)
+  const fontSize = useFontSize()
+
+  // 터미널 안 검색
+  const searchRef = useRef<SearchAddon | null>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  /** 검색 중에는 찾은 글자가 선택되므로, 선택 자동 복사를 멈춘다 (클립보드를 덮어쓰지 않게) */
+  const searchingRef = useRef(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<{ index: number; count: number } | null>(null)
 
   const isSsh = target.kind === 'ssh'
   const targetKey =
@@ -87,12 +118,19 @@ export default function TerminalView({
     const term = new Terminal({
       cursorBlink: true,
       fontFamily: 'Consolas, "D2Coding", "Cascadia Mono", monospace',
-      fontSize: 14,
+      fontSize: getFontSize(),
       scrollback: SCROLLBACK,
-      theme: { background: '#1e1e1e' }
+      theme: { background: '#1e1e1e' },
+      allowProposedApi: true // 검색 결과 강조(decorations)에 필요
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
+    const search = new SearchAddon()
+    term.loadAddon(search)
+    searchRef.current = search
+    const resultsSub = search.onDidChangeResults(({ resultIndex, resultCount }) =>
+      setResults({ index: resultIndex, count: resultCount })
+    )
     term.open(host)
     fit.fit()
     termRef.current = term
@@ -180,6 +218,7 @@ export default function TerminalView({
 
     // 선택하면 자동 복사, 우클릭 붙여넣기
     const selSub = term.onSelectionChange(() => {
+      if (searchingRef.current) return
       const sel = term.getSelection()
       if (sel) navigator.clipboard.writeText(sel).catch(() => {})
     })
@@ -191,6 +230,20 @@ export default function TerminalView({
       )
     }
     host.addEventListener('contextmenu', onContext)
+
+    // Ctrl+휠 (macOS 는 Cmd+휠, 트랙패드 핀치도 ctrlKey 로 온다): 글꼴 크기. 스크롤로 넘기지 않는다
+    let wheelAcc = 0
+    const onWheel = (e: WheelEvent): void => {
+      if (!(e.ctrlKey || (IS_MAC && e.metaKey))) return
+      e.preventDefault()
+      e.stopPropagation()
+      wheelAcc += e.deltaY
+      while (Math.abs(wheelAcc) >= WHEEL_STEP) {
+        changeFontSize(wheelAcc > 0 ? -1 : 1)
+        wheelAcc -= Math.sign(wheelAcc) * WHEEL_STEP
+      }
+    }
+    host.addEventListener('wheel', onWheel, { capture: true, passive: false })
 
     const inputSub = term.onData((data) => {
       if (termIdRef.current !== null) api.write(termIdRef.current, data)
@@ -208,6 +261,9 @@ export default function TerminalView({
       disposed = true
       ro.disconnect()
       host.removeEventListener('contextmenu', onContext)
+      host.removeEventListener('wheel', onWheel, { capture: true })
+      resultsSub.dispose()
+      searchRef.current = null
       selSub.dispose()
       inputSub.dispose()
       resizeSub.dispose()
@@ -231,6 +287,71 @@ export default function TerminalView({
     })
     return () => cancelAnimationFrame(raf)
   }, [active])
+
+  // 글꼴 크기가 바뀌면 (모든 탭 공통) 글꼴을 바꾸고 칸 수를 다시 맞춘다. 숨겨진 탭은 보일 때 맞춘다
+  useEffect(() => {
+    const term = termRef.current
+    if (!term || term.options.fontSize === fontSize) return
+    term.options.fontSize = fontSize
+    const host = hostRef.current
+    if (host && host.offsetWidth > 0 && host.offsetHeight > 0) fitRef.current?.fit()
+  }, [fontSize])
+
+  // ───── 터미널 안 검색 ─────
+  const openSearch = (): void => {
+    searchingRef.current = true
+    setSearchOpen(true)
+    // 입력칸으로 커서를 옮기고 (select 만으로는 포커스가 옮겨지지 않는다), 이전 검색어가 있으면 다시 강조한다.
+    // 단축키 핸들러가 예전 렌더의 함수를 들고 있을 수 있어 검색어는 state 가 아니라 입력칸에서 읽는다
+    requestAnimationFrame(() => {
+      const input = searchInputRef.current
+      if (!input) return
+      input.focus()
+      input.select()
+      if (input.value) find(input.value, false, true)
+    })
+  }
+  const closeSearch = (): void => {
+    searchingRef.current = false
+    setSearchOpen(false)
+    setResults(null)
+    searchRef.current?.clearDecorations()
+    termRef.current?.clearSelection()
+    termRef.current?.focus()
+  }
+  const find = (q: string, back = false, incremental = false): void => {
+    const s = searchRef.current
+    if (!s) return
+    if (!q) {
+      s.clearDecorations()
+      setResults(null)
+      return
+    }
+    if (back) s.findPrevious(q, SEARCH_OPTS)
+    else s.findNext(q, { ...SEARCH_OPTS, incremental })
+  }
+
+  // 이 탭이 보일 때만: 검색 단축키, 끊긴 SSH 탭의 다시 연결 단축키
+  const exitedNow = conn === 'error' || conn === 'closed'
+  useEffect(() => {
+    if (!active) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (isSearchKey(e)) {
+        e.preventDefault()
+        e.stopPropagation()
+        openSearch()
+      } else if (isSsh && exitedNow && isReconnectKey(e)) {
+        // 연결 중에는 가로채지 않는다 (셸로 그대로 간다)
+        e.preventDefault()
+        e.stopPropagation()
+        reconnectRef.current()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+    // openSearch 는 ref 와 state setter 만 써서 예전 렌더의 것을 불러도 같다 (매 렌더 리스너를 다시 달지 않으려고 뺐다)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, isSsh, exitedNow])
 
   // 완료/오류 메시지는 잠시 뒤 자동으로 숨김
   useEffect(() => {
@@ -336,6 +457,64 @@ export default function TerminalView({
       >
         <div ref={hostRef} className="terminal-host" />
 
+        {searchOpen && (
+          <div className="term-search" role="search">
+            <input
+              ref={searchInputRef}
+              value={query}
+              placeholder={t('search.placeholder')}
+              aria-label={t('search.placeholder')}
+              title={`${t('search.placeholder')} (${SEARCH_KEY_LABEL})`}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                find(e.target.value, false, true)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  find(query, e.shiftKey)
+                } else if (e.key === 'Escape') {
+                  e.preventDefault()
+                  closeSearch()
+                }
+              }}
+            />
+            <span className="term-search-count">
+              {query && results
+                ? results.count === 0
+                  ? t('search.none')
+                  : results.index < 0
+                    ? t('search.many', { n: results.count })
+                    : `${results.index + 1}/${results.count}`
+                : ''}
+            </span>
+            <button
+              type="button"
+              title={t('search.prev')}
+              aria-label={t('search.prev')}
+              onClick={() => find(query, true)}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              title={t('search.next')}
+              aria-label={t('search.next')}
+              onClick={() => find(query)}
+            >
+              ↓
+            </button>
+            <button
+              type="button"
+              title={t('search.close')}
+              aria-label={t('search.close')}
+              onClick={closeSearch}
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         {dragOver && (
           <div className={`drop-overlay ${canUpload ? '' : 'disabled'}`}>
             {canUpload ? (
@@ -425,8 +604,13 @@ export default function TerminalView({
             <span className="reconnect-msg">
               {conn === 'error' ? reason || t('term.connectFailed') : t('term.disconnected')}
             </span>
-            <button type="button" onClick={() => reconnectRef.current()} autoFocus>
-              {t('term.reconnect')}
+            <button
+              type="button"
+              onClick={() => reconnectRef.current()}
+              title={`${t('term.reconnect')} (${RECONNECT_KEY_LABEL})`}
+              autoFocus
+            >
+              {t('term.reconnect')} <kbd>{RECONNECT_KEY_LABEL}</kbd>
             </button>
           </div>
         )}
