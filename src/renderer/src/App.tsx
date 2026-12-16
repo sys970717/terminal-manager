@@ -73,6 +73,7 @@ function App(): React.JSX.Element {
   const menuRef = useRef<HTMLDivElement>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
   const [palette, setPalette] = useState(false)
+  const [mcpOn, setMcpOn] = useState(false)
   const [approvals, setApprovals] = useState<McpApproval[]>([]) // 승인을 기다리는 MCP 명령 (메인 창에만 온다)
   const [toast, setToastText] = useState('')
   /** 안내 / 오류 구분. 오류는 setToast(빨강), 안내는 notify(중립색) */
@@ -187,6 +188,18 @@ function App(): React.JSX.Element {
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // MCP 연결이 열려 있는지 버튼에 표시한다 (그 뒤의 변화는 설정 창이 알려 준다)
+  useEffect(() => {
+    let cancelled = false
+    window.api.mcp.status().then(
+      (s) => !cancelled && setMcpOn(s.running),
+      () => {}
+    )
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   // ───── MCP: 승인 대기 목록과 전용 탭 ─────
@@ -434,8 +447,6 @@ function App(): React.JSX.Element {
       case 'importSshConfig':
         void runImport(window.api.sessions.importSshConfig)
         return
-      case 'mcpSettings':
-        return setDialog({ kind: 'mcp' })
       case 'open':
         return openSession(a.session)
       case 'newSession':
@@ -533,6 +544,13 @@ function App(): React.JSX.Element {
             +
           </button>
           <div className="tabbar-spacer" />
+          <button
+            className={`tabbar-mcp ${mcpOn ? 'on' : ''}`}
+            title={mcpOn ? t('tabbar.mcpOn') : t('tabbar.mcpOff')}
+            onClick={() => setDialog({ kind: 'mcp' })}
+          >
+            {t('mcp.title')}
+          </button>
           <button
             className="tabbar-lang"
             title={t('lang.switchTitle')}
@@ -649,7 +667,12 @@ function App(): React.JSX.Element {
         />
       )}
       {dialog?.kind === 'mcp' && (
-        <McpDialog tree={tree} onClose={() => setDialog(null)} onNotify={notify} />
+        <McpDialog
+          tree={tree}
+          onClose={() => setDialog(null)}
+          onNotify={notify}
+          onRunning={setMcpOn}
+        />
       )}
       {approvals.length > 0 && (
         <McpApprovalDialog

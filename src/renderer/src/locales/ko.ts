@@ -204,7 +204,8 @@ export const ko = {
   'search.close': '닫기 (Esc)',
 
   // MCP 연결
-  'sidebar.mcp': 'MCP 연결…',
+  'tabbar.mcpOn': 'MCP 연결 설정 (켜짐)',
+  'tabbar.mcpOff': 'MCP 연결 설정 (꺼짐)',
   'mcp.title': 'MCP 연결',
   'mcp.intro':
     '내 PC의 다른 프로그램(MCP 클라이언트)이 허용한 세션에서 명령을 실행할 수 있게 합니다. 접속은 이 앱이 하고, 비밀번호와 키는 넘기지 않습니다. 명령은 실행 전에 매번 승인을 받습니다.',

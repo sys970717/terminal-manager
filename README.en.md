@@ -58,7 +58,7 @@ The app switches between Korean and English automatically based on your OS langu
 Lets MCP clients on your computer run commands **only on sessions you allow, and only commands you approve**.
 This app does the SSH login, so you never have to give a client your passwords or keys.
 
-1. Open `⋯` at the top of the sidebar → **MCP connection**, turn it on, and check the sessions to allow.
+1. Click **MCP connection** at the top right, turn it on, and check the sessions to allow. A green dot on the button means it is on.
 2. Click **Copy client config** and paste it into your MCP client's config (`mcpServers`). It contains an access token, so don't share it or commit it.
 3. When a client asks to run a command, the app shows the full command. It runs only if you click **Run once**. With no answer for 5 minutes, it is denied.
 

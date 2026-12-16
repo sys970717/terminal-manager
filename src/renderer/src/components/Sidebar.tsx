@@ -19,7 +19,6 @@ export type SidebarAction =
   | { type: 'exportSessions' }
   | { type: 'importSessions' }
   | { type: 'importSshConfig' }
-  | { type: 'mcpSettings' }
 
 interface Props {
   tree: SessionTree
@@ -235,8 +234,7 @@ export default function Sidebar({ tree, onAction, onMove }: Props): React.JSX.El
                 items: [
                   { label: t('sidebar.export'), action: { type: 'exportSessions' } },
                   { label: t('sidebar.import'), action: { type: 'importSessions' } },
-                  { label: t('sidebar.importSshConfig'), action: { type: 'importSshConfig' } },
-                  { label: t('sidebar.mcp'), action: { type: 'mcpSettings' } }
+                  { label: t('sidebar.importSshConfig'), action: { type: 'importSshConfig' } }
                 ]
               })
             }}

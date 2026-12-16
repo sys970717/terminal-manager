@@ -207,7 +207,8 @@ export const en: { [K in keyof typeof ko]: string } = {
   'search.close': 'Close (Esc)',
 
   // MCP connection
-  'sidebar.mcp': 'MCP connection…',
+  'tabbar.mcpOn': 'MCP connection settings (on)',
+  'tabbar.mcpOff': 'MCP connection settings (off)',
   'mcp.title': 'MCP connection',
   'mcp.intro':
     'Lets other programs on this PC (MCP clients) run commands on the sessions you allow. This app does the login and never hands over passwords or keys. You approve every command before it runs.',

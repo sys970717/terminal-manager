@@ -10,11 +10,14 @@ import type { McpApproval, McpStatus, SessionTree } from '../../../shared/types'
 export function McpDialog({
   tree,
   onClose,
-  onNotify
+  onNotify,
+  onRunning
 }: {
   tree: SessionTree
   onClose: () => void
   onNotify: (msg: string) => void
+  /** 연결이 실제로 열려 있는지 (탭 줄 버튼 표시용) */
+  onRunning: (on: boolean) => void
 }): React.JSX.Element {
   const t = useT()
   const api = window.api.mcp
@@ -25,9 +28,12 @@ export function McpDialog({
   const show = (s: McpStatus): void => {
     setStatus(s)
     setPort(String(s.port))
+    onRunning(s.running)
   }
   useEffect(() => {
     window.api.mcp.status().then(show, (e) => setError(errMsg(e)))
+    // 열릴 때 한 번만 읽는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const run = (p: Promise<McpStatus | void>, done?: string): void => {
