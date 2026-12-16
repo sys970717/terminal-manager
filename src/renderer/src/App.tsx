@@ -6,12 +6,14 @@ import Sidebar, { type SidebarAction } from './components/Sidebar'
 import SessionDialog from './components/SessionDialog'
 import QuickConnect from './components/QuickConnect'
 import { ConfirmDialog, InputDialog } from './components/Modal'
+import { McpApprovalDialog, McpDialog } from './components/McpDialog'
 import { errMsg } from './errors'
 import { setLang, t as tr, useLang, useT } from './i18n'
 import { LANG_LABEL, type Lang } from '../../shared/i18n'
 import type {
   ConnState,
   ImportResult,
+  McpApproval,
   SessionInfo,
   SessionTree,
   WindowInit
@@ -25,12 +27,15 @@ interface Tab {
   target: TermTarget
   /** TerminalView 가 알려주는 연결 상태 (탭 표시용). 재연결은 TerminalView 안에서 처리 */
   conn?: ConnState
+  /** 값이 바뀌면 TerminalView 가 다시 연결한다 (MCP 전용 탭) */
+  reconnectTick?: number
 }
 
 type DialogState =
   | { kind: 'session'; session?: SessionInfo; folderId: string | null }
   | { kind: 'folder'; id?: string; name?: string; parentId: string | null }
   | { kind: 'confirm'; title: string; message: string; run: () => Promise<void> }
+  | { kind: 'mcp' }
   | null
 
 const EMPTY_TREE: SessionTree = { folders: [], sessions: [], encryptionAvailable: true }
@@ -68,6 +73,7 @@ function App(): React.JSX.Element {
   const menuRef = useRef<HTMLDivElement>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
   const [palette, setPalette] = useState(false)
+  const [approvals, setApprovals] = useState<McpApproval[]>([]) // 승인을 기다리는 MCP 명령 (메인 창에만 온다)
   const [toast, setToastText] = useState('')
   /** 안내 / 오류 구분. 오류는 setToast(빨강), 안내는 notify(중립색) */
   const [toastInfo, setToastInfo] = useState(false)
@@ -181,6 +187,34 @@ function App(): React.JSX.Element {
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // ───── MCP: 승인 대기 목록과 전용 탭 ─────
+  useEffect(() => {
+    let cancelled = false
+    const off = window.api.mcp.onPending(setApprovals)
+    const offTab = window.api.mcp.onOpenTab(async (sessionId) => {
+      const cur = tabsRef.current.find(
+        (x) => x.target.kind === 'ssh' && x.target.mcp && x.target.sessionId === sessionId
+      )
+      if (cur) {
+        // 끊긴 전용 탭이 남아 있으면 기록을 이어서 쓰게 그 탭을 다시 연결한다
+        setTabs((prev) =>
+          prev.map((x) =>
+            x.key === cur.key ? { ...x, reconnectTick: (x.reconnectTick ?? 0) + 1 } : x
+          )
+        )
+        setActiveKey(cur.key)
+        return
+      }
+      const name = (await window.api.sessions.tree()).sessions.find((x) => x.id === sessionId)?.name
+      if (!cancelled && name) addTab(`MCP: ${name}`, { kind: 'ssh', sessionId, mcp: true })
+    })
+    return () => {
+      cancelled = true
+      off()
+      offTab()
+    }
   }, [])
 
   const openSession = (s: SessionInfo): void => {
@@ -298,7 +332,7 @@ function App(): React.JSX.Element {
   // ───── 새 창으로 (SSH 탭만, 탭이 2개 이상일 때) ─────
   const detachTab = (key: number): void => {
     const tab = tabsRef.current.find((x) => x.key === key)
-    if (!tab || tab.target.kind !== 'ssh' || tabsRef.current.length <= 1) return
+    if (!tab || tab.target.kind !== 'ssh' || tab.target.mcp || tabsRef.current.length <= 1) return
     if (detachingRef.current.has(key)) return
     detachingRef.current.add(key)
     window.api.win
@@ -326,7 +360,7 @@ function App(): React.JSX.Element {
         },
         {
           label: t('tab.menu.detach'),
-          disabled: menuTab.target.kind !== 'ssh' || tabs.length <= 1,
+          disabled: menuTab.target.kind !== 'ssh' || !!menuTab.target.mcp || tabs.length <= 1,
           action: 'detach' as const
         }
       ]
@@ -400,6 +434,8 @@ function App(): React.JSX.Element {
       case 'importSshConfig':
         void runImport(window.api.sessions.importSshConfig)
         return
+      case 'mcpSettings':
+        return setDialog({ kind: 'mcp' })
       case 'open':
         return openSession(a.session)
       case 'newSession':
@@ -530,6 +566,7 @@ function App(): React.JSX.Element {
                 onState={(c) => setConn(tab.key, c)}
                 panelOpen={panelOpen.get(tab.key) ?? false}
                 onPanelChange={(open) => setPanel(tab.key, open)}
+                reconnectTick={tab.reconnectTick}
               />
             ))}
         </div>
@@ -609,6 +646,17 @@ function App(): React.JSX.Element {
             setDialog(null)
             run(d.run)
           }}
+        />
+      )}
+      {dialog?.kind === 'mcp' && (
+        <McpDialog tree={tree} onClose={() => setDialog(null)} onNotify={notify} />
+      )}
+      {approvals.length > 0 && (
+        <McpApprovalDialog
+          key={approvals[0].id}
+          request={approvals[0]}
+          waiting={approvals.length - 1}
+          onDecide={(ok) => window.api.mcp.decide(approvals[0].id, ok)}
         />
       )}
       {toast && <div className={`toast ${toastInfo ? 'info' : ''}`}>{toast}</div>}

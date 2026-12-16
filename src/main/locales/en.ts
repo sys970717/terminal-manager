@@ -126,5 +126,32 @@ export const en: { [K in keyof typeof ko]: string } = {
   'import.sshConfigFolder': 'SSH config {date}',
   'import.invalidFile': 'This is not a session file exported from terminal-manager.',
   'import.tooLarge': 'The file is too large (over 5 MB).',
-  'import.tooMany': 'Too many items (up to {max}).'
+  'import.tooMany': 'Too many items (up to {max}).',
+
+  // MCP connection
+  'mcp.err.empty': 'The command is empty.',
+  'mcp.err.tooLong': 'The command is too long (up to {max} characters).',
+  'mcp.err.hidden': 'The command contains invisible or control characters, so it was not run.',
+  'mcp.err.ambiguous': 'More than one session is named "{name}". Use the id.',
+  'mcp.err.notAllowed':
+    'Session "{name}" does not exist or is not allowed. Allow it in the app under MCP connection.',
+  'mcp.err.denied': 'The user denied this command.',
+  'mcp.err.expired': 'Nobody approved the command in time, so it was not run.',
+  'mcp.err.cancelled': 'Cancelled.',
+  'mcp.err.changed':
+    'The session changed or was disallowed before it could run, so it was not run.',
+  'mcp.err.busy': 'Too many commands are waiting. Try again later.',
+  'mcp.err.exec': 'Could not run the command: {message}',
+  'mcp.err.noWindow': 'The app window is not open, so the command cannot run.',
+  'mcp.err.noEncryption': 'OS encryption is not available on this PC, so MCP cannot be turned on.',
+  'mcp.err.noToken': 'There is no access token. Create a new one.',
+  'mcp.err.tokenUnreadable': 'The saved access token cannot be decrypted. Create a new one.',
+  'mcp.err.port': 'The port must be a whole number from 1024 to 65535.',
+  'mcp.err.portInUse': 'Port {port} is used by another program. Choose another port.',
+  'mcp.err.noLog': 'There is no command log yet.',
+  'mcp.term.exit': 'exit code {code}',
+  'mcp.term.signal': 'killed by signal {signal}',
+  'mcp.term.timeout': 'stopped: timed out',
+  'mcp.term.user': 'stopped by the user',
+  'mcp.term.cancelled': 'stopped: the request was cancelled'
 }

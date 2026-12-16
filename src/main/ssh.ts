@@ -17,6 +17,7 @@ import { createKnownHosts, type KnownHosts } from './knownHosts.ts'
 import { createGauge } from './gauge.ts'
 import { createSftpHolder } from './sftpHolder.ts'
 import { createShellGate } from './shellGate.ts'
+import { createCapture, toCrlf, type ExecResult } from './execCapture.ts'
 import type { TermBackend, TermEmitter } from './terms'
 import type {
   ConnState,
@@ -56,6 +57,7 @@ export function getSshStats(): { clients: number; streams: number; sftp: number 
 
 const GRAY = '\x1b[90m'
 const RED = '\x1b[31m'
+const CYAN = '\x1b[36m'
 const RESET = '\x1b[0m'
 
 /** 덮어쓰기 확인 대화상자에 보여줄 이름 목록 (15개까지, 나머지는 개수만) */
@@ -395,6 +397,80 @@ export function connectSsh(
     return { deleted }
   }
 
+  // ───── 명령 하나 실행 (MCP). 셸과 별도 채널이라 종료 코드와 출력만 깨끗하게 받고, 내용은 이 탭에도 보여 준다 ─────
+  const runningExecs = new Set<(why: NonNullable<ExecResult['stopped']>) => void>()
+  const execRemote = async (
+    command: string,
+    opts: { timeoutMs: number; signal: AbortSignal }
+  ): Promise<ExecResult> => {
+    await waitShell(t('ssh.notConnected'))
+    if (opts.signal.aborted) throw new Error(t('mcp.err.cancelled'))
+    return new Promise<ExecResult>((resolve, reject) => {
+      conn.exec(command, (err, ch) => {
+        if (err) return reject(new Error(t('mcp.err.exec', { message: err.message })))
+        ch.once('close', gauges.streams.acquire())
+        if (ended() || opts.signal.aborted) {
+          ch.close()
+          return reject(new Error(t('mcp.err.cancelled')))
+        }
+        emit.data(`\r\n${CYAN}[MCP] $ ${toCrlf(command)}${RESET}\r\n`)
+        const cap = createCapture()
+        const show = (s: string): void => {
+          if (!s || ended()) return
+          cap.push(s)
+          emit.data(toCrlf(s))
+        }
+        let exit: { code: number | null; signal?: string } = { code: null }
+        let done = false
+        const finishExec = (stopped?: ExecResult['stopped']): void => {
+          if (done) return
+          done = true
+          clearTimeout(timer)
+          opts.signal.removeEventListener('abort', onAbort)
+          runningExecs.delete(stop)
+          const note = stopped
+            ? t(`mcp.term.${stopped}`)
+            : exit.signal
+              ? t('mcp.term.signal', { signal: exit.signal })
+              : t('mcp.term.exit', { code: exit.code ?? '?' })
+          if (!ended()) emit.data(`\r\n${CYAN}[MCP] ${note}${RESET}\r\n`)
+          resolve({
+            exitCode: stopped ? null : exit.code,
+            ...(exit.signal && !stopped ? { signal: exit.signal } : {}),
+            ...cap.result(),
+            ...(stopped ? { stopped } : {})
+          })
+        }
+        /** 원격 프로세스에 종료 신호를 보내고 채널을 닫는다. 서버의 답은 기다리지 않는다 */
+        const stop = (why: NonNullable<ExecResult['stopped']>): void => {
+          if (done) return
+          try {
+            ch.signal('TERM')
+            ch.close()
+          } catch {
+            // 이미 닫힘
+          }
+          finishExec(why)
+        }
+        const onAbort = (): void => stop('cancelled')
+        const timer = setTimeout(() => stop('timeout'), opts.timeoutMs)
+        opts.signal.addEventListener('abort', onAbort, { once: true })
+        abort.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+        runningExecs.add(stop)
+
+        const out = new StringDecoder('utf8')
+        const errOut = new StringDecoder('utf8')
+        ch.on('data', (b: Buffer) => !done && show(out.write(b)))
+        ch.stderr.on('data', (b: Buffer) => !done && show(errOut.write(b)))
+        ch.on('exit', (code: number | null, signal?: string) => {
+          exit = { code, ...(signal ? { signal } : {}) }
+        })
+        ch.on('close', () => finishExec())
+        ch.end() // 입력은 없다. 입력을 기다리는 명령이 멈춰 있지 않게 바로 닫는다
+      })
+    })
+  }
+
   const progress = (p: Omit<UploadProgress, 'termId'>): void => emit.progress(p)
 
   /** 저장할 로컬 폴더: 테스트는 TM_DOWNLOAD_DIR, 평소엔 대화상자 */
@@ -713,6 +789,11 @@ export function connectSsh(
         }
         return
       }
+      // MCP 명령이 도는 동안 Ctrl+C 는 그 명령을 멈춘다
+      if (d === '\x03' && runningExecs.size > 0) {
+        for (const stop of [...runningExecs]) stop('user')
+        return
+      }
       stream?.write(d)
     },
     resize: (c, r) => {
@@ -720,6 +801,7 @@ export function connectSsh(
       stream?.setWindow(r, c, 0, 0)
     },
     kill: () => finish(0), // 정상 종료(closed). cleanup 이 소켓/스트림/SFTP 를 모두 닫는다
+    exec: (command, opts) => alive(execRemote(command, opts)),
     listDir: (path) => alive(listDir(path)),
     upload: (paths, remoteDir) => enqueue('upload', () => doUpload(paths, remoteDir)),
     download: (paths) => enqueue('download', () => doDownload(paths)),

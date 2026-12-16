@@ -9,6 +9,7 @@ import { registerTermHandlers, killAllTerms } from './terms'
 import { registerSessionHandlers } from './sessionStore'
 import { registerWindowHandlers } from './windows'
 import { getTree } from './sessionStore'
+import { registerMcp } from './mcp'
 import { getLang, setLang } from './i18n'
 import { isLang, pickLang } from '../shared/i18n'
 
@@ -21,6 +22,7 @@ if (import.meta.env.DEV) app.commandLine.appendSwitch('js-flags', '--expose-gc')
 
 // 메인 창. 이 창이 닫히면 분리된(detach) 창도 모두 닫는다
 let mainWin: BrowserWindow | null = null
+let mcp: { stop(): void } | null = null
 
 interface WindowOpts {
   /** 분리된 창: 크기를 조금 줄이고 포커스된 창 옆으로 어긋나게 연다 */
@@ -104,6 +106,8 @@ app.whenReady().then(() => {
   })
   registerSessionHandlers()
   registerTermHandlers()
+  // MCP 연결 (기본 꺼짐. 켜져 있을 때만 127.0.0.1 에 포트를 연다)
+  mcp = registerMcp(() => mainWin)
   // "새 창으로" 핸드셰이크 (핸들러는 한 번만 등록된다)
   registerWindowHandlers(ipcMain, {
     openWindow: () => {
@@ -144,7 +148,10 @@ app.on('window-all-closed', () => {
 })
 
 // 종료 직전에도 한 번 더 정리 (macOS Cmd+Q 처럼 window-all-closed 를 거치지 않는 경로 대비). 멱등이라 중복 호출돼도 안전
-app.on('before-quit', () => killAllTerms())
+app.on('before-quit', () => {
+  mcp?.stop()
+  killAllTerms()
+})
 
 // In this file you can include the rest of your app's specific main process
 // code. You can also put them in separate files and require them here.

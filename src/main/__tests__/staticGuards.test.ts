@@ -40,11 +40,11 @@ test('index.ts 의 expose-gc 와 registerDiag 는 DEV 가드 안에서만 쓴다
   }
 })
 
-test('preload api 최상위 키는 term/sessions/app(언어)/win(새 창)/getPathForFile (+DEV diag) 뿐이고 contextIsolation 을 유지한다', () => {
+test('preload api 최상위 키는 term/sessions/mcp/app(언어)/win(새 창)/getPathForFile (+DEV diag) 뿐이고 contextIsolation 을 유지한다', () => {
   const s = read('src/preload/index.ts')
   const body = s.slice(s.indexOf('const api = {'), s.indexOf('export type Api'))
   const top = [...body.matchAll(/^ {2}(?:\.\.\.\(|(\w+):)/gm)].map((m) => m[1] ?? '...spread')
-  assert.deepEqual(top, ['term', 'sessions', 'app', 'win', 'getPathForFile', '...spread'])
+  assert.deepEqual(top, ['term', 'sessions', 'mcp', 'app', 'win', 'getPathForFile', '...spread'])
   assert.match(s, /contextBridge\.exposeInMainWorld\('api'/)
   assert.match(read('src/main/index.ts'), /contextIsolation: true/)
   assert.match(read('src/main/index.ts'), /nodeIntegration: false/)

@@ -53,6 +53,25 @@ The app switches between Korean and English automatically based on your OS langu
     For a session without a saved password, enter it in the new window within those 15 seconds.
   - Closing the main window also closes the windows you moved tabs into.
 
+### 4. MCP connection (off by default)
+
+Lets MCP clients on your computer run commands **only on sessions you allow, and only commands you approve**.
+This app does the SSH login, so you never have to give a client your passwords or keys.
+
+1. Open `⋯` at the top of the sidebar → **MCP connection**, turn it on, and check the sessions to allow.
+2. Click **Copy client config** and paste it into your MCP client's config (`mcpServers`). It contains an access token, so don't share it or commit it.
+3. When a client asks to run a command, the app shows the full command. It runs only if you click **Run once**. With no answer for 5 minutes, it is denied.
+
+- Commands and output appear in a tab named `MCP: <session name>`. Press `Ctrl+C` in that tab to stop a running command.
+- Each command runs in a new shell (`cd` does not carry over). Programs that need input (vim, sudo asking for a password) don't work.
+- Clients get two tools only: list sessions (id and name) and run a command.
+
+**Before you turn it on**
+
+- Passwords and keys are never handed over, but **command output goes to the client, which may send it to an outside service.**
+  Don't allow servers whose config files or logs contain secrets or personal data.
+- The app can only control requests that go through it. If the client can read files on your computer directly, block access to your PEM key files in the client's own permission settings.
+
 ### Other features
 
 - Tabbed terminals: SSH tabs and local terminal tabs (Windows: PowerShell, macOS: your default login shell)
@@ -115,11 +134,12 @@ terminal-manager is a program each person installs and runs on their own compute
 - The app does not check for updates on its own. Download new versions from [Releases](../../releases).
 - The only places the app connects to over the network are **the SSH servers you register and connect to yourself**.
 - Session details, passwords, and transferred files travel only between your computer and the server you connect to. Nothing is sent to the author or anywhere else.
+- The one exception is the **MCP connection**, if you turn it on. Command output then goes to the MCP client on your computer, and what happens next depends on that client.
 - Uninstalling the app and deleting the storage folder below removes everything the app saved.
   On macOS, also delete the `terminal-manager Safe Storage` item in Keychain Access.
 
 In short, **if your computer is safe, your connection details are safe.**
-Because nothing leaves your computer, the most important thing is to protect your OS account password and lock your screen.
+Unless you turn on the MCP connection, nothing goes beyond your computer and the servers you connect to, so the most important thing is to protect your OS account password and lock your screen.
 
 The source code is fully public, so you can verify all of the above yourself.
 
@@ -132,6 +152,9 @@ The source code is fully public, so you can verify all of the above yourself.
   and they can only be decrypted by your current OS account. Leave the password empty to be asked every time you connect.
 - **For PEM keys, only the path** is stored, never the key contents.
 - The first time you connect to a server, its host key fingerprint (SHA256) is shown and you're asked whether to trust it. If the key changes later, a warning appears and "Cancel" is the default.
+- The MCP connection opens a port on `127.0.0.1` (your computer) only while it is on. Every request needs the token, and requests from web pages are refused.
+  - Settings are saved in `mcp.json`; the token is stored only in encrypted form.
+  - `mcp-log.jsonl` records the command, your decision, and the exit code, but not the output. Secrets typed into a command stay in the log.
 - Secrets are never sent to the UI (renderer); decryption happens in the main process right before connecting.
 
 ## Running from source (for development)

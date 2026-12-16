@@ -8,6 +8,8 @@ import type {
   ExportResult,
   Folder,
   ImportResult,
+  McpApproval,
+  McpStatus,
   RemoteListing,
   RemoveResult,
   SaveSessionResult,
@@ -46,8 +48,9 @@ const api = {
   term: {
     spawnLocal: (opts: { shell?: string; cols: number; rows: number }): Promise<number> =>
       ipcRenderer.invoke('term:spawnLocal', opts),
-    connectSsh: (sessionId: string, cols: number, rows: number): Promise<number> =>
-      ipcRenderer.invoke('term:connectSsh', sessionId, cols, rows),
+    /** mcp: MCP 명령 전용 탭이면 true */
+    connectSsh: (sessionId: string, cols: number, rows: number, mcp?: boolean): Promise<number> =>
+      ipcRenderer.invoke('term:connectSsh', sessionId, cols, rows, mcp),
     write: (id: number, data: string): void => ipcRenderer.send('term:write', id, data),
     resize: (id: number, cols: number, rows: number): void =>
       ipcRenderer.send('term:resize', id, cols, rows),
@@ -95,6 +98,23 @@ const api = {
     /** ~/.ssh/config 의 Host 항목을 새 폴더로 가져온다. 취소하면 undefined */
     importSshConfig: (): Promise<ImportResult | undefined> =>
       ipcRenderer.invoke('sessions:importSshConfig')
+  },
+  mcp: {
+    status: (): Promise<McpStatus> => ipcRenderer.invoke('mcp:status'),
+    setEnabled: (on: boolean): Promise<McpStatus> => ipcRenderer.invoke('mcp:setEnabled', on),
+    setPort: (port: number): Promise<McpStatus> => ipcRenderer.invoke('mcp:setPort', port),
+    setAllowed: (sessionId: string, on: boolean): Promise<McpStatus> =>
+      ipcRenderer.invoke('mcp:setAllowed', sessionId, on),
+    /** 접속 설정(토큰 포함)을 main 이 클립보드에 넣는다. 토큰은 렌더러로 오지 않는다 */
+    copyConfig: (): Promise<void> => ipcRenderer.invoke('mcp:copyConfig'),
+    resetToken: (): Promise<McpStatus> => ipcRenderer.invoke('mcp:resetToken'),
+    openLog: (): Promise<void> => ipcRenderer.invoke('mcp:openLog'),
+    pending: (): Promise<McpApproval[]> => ipcRenderer.invoke('mcp:pending'),
+    decide: (id: string, ok: boolean): void => ipcRenderer.send('mcp:decide', id, ok),
+    onPending: (cb: (list: McpApproval[]) => void): Unsubscribe =>
+      subscribe('mcp:pendingChanged', cb),
+    /** 승인한 명령을 실행할 전용 탭을 열거나 다시 연결하라는 요청 */
+    onOpenTab: (cb: (sessionId: string) => void): Unsubscribe => subscribe('mcp:openTab', cb)
   },
   app: {
     /** OS 언어로 정한 기본 언어 */

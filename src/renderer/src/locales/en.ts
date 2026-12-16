@@ -204,5 +204,29 @@ export const en: { [K in keyof typeof ko]: string } = {
   'search.many': '{n}+ results',
   'search.prev': 'Previous (Shift+Enter)',
   'search.next': 'Next (Enter)',
-  'search.close': 'Close (Esc)'
+  'search.close': 'Close (Esc)',
+
+  // MCP connection
+  'sidebar.mcp': 'MCP connection…',
+  'mcp.title': 'MCP connection',
+  'mcp.intro':
+    'Lets other programs on this PC (MCP clients) run commands on the sessions you allow. This app does the login and never hands over passwords or keys. You approve every command before it runs.',
+  'mcp.enable': 'Turn on MCP connection',
+  'mcp.sessions': 'Allowed sessions',
+  'mcp.noSessions': 'No saved sessions.',
+  'mcp.warn':
+    'Command output goes to the connected client, which may send it to an outside service. Do not allow servers that show personal data or secrets.',
+  'mcp.port': 'Port',
+  'mcp.portApply': 'Change',
+  'mcp.log': 'Command log',
+  'mcp.resetToken': 'New token',
+  'mcp.tokenReset': 'Created a new token. Copy the client config again and update your client.',
+  'mcp.copy': 'Copy client config',
+  'mcp.copied': 'Copied the client config. It contains a token, so do not share it.',
+  'mcp.ask.title': 'Run this command?',
+  'mcp.ask.note': 'An MCP client asked for this. The output goes to that client.',
+  'mcp.ask.lines': 'This command has {n} lines. Check all of it.',
+  'mcp.ask.more': '{n} more waiting',
+  'mcp.ask.deny': 'Deny',
+  'mcp.ask.allow': 'Run once'
 }
