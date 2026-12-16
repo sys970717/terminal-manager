@@ -68,7 +68,8 @@
   color: #fff;
 }
 
-/* 언어 전환 (빠른 접속 왼쪽). 빠른 접속 버튼과 같은 모양 */
+/* MCP 연결, 언어 전환 (빠른 접속 왼쪽). 빠른 접속 버튼과 같은 모양 */
+.tabbar-mcp,
 .tabbar-lang {
   align-self: center;
   margin-right: 6px;
@@ -82,9 +83,21 @@
   white-space: nowrap;
 }
 
+.tabbar-mcp:hover,
 .tabbar-lang:hover {
   background: #3c3c3c;
   color: #fff;
+}
+
+/* 연결이 열려 있으면 초록 점 */
+.tabbar-mcp.on::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #4ec97b;
 }
 
 kbd {
@@ -1287,4 +1300,109 @@ kbd {
 
 .tab-menu .context-item.disabled:focus-visible {
   background: none;
+}
+
+/* ───────────── MCP 연결 ───────────── */
+.mcp-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.mcp-check code {
+  margin-left: auto;
+  color: #9cdcfe;
+  user-select: text;
+}
+
+.mcp-check small {
+  margin-left: auto;
+  color: #999;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcp-section {
+  margin-top: 12px;
+  color: #bbb;
+}
+
+.mcp-sessions {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid #3c3c3c;
+  border-radius: 4px;
+  padding: 4px 10px;
+  margin: 6px 0;
+}
+
+.mcp-empty,
+.mcp-waiting {
+  color: #999;
+}
+
+.mcp-waiting {
+  margin-right: auto;
+  align-self: center;
+}
+
+.mcp-hint {
+  color: #999;
+  line-height: 1.5;
+  font-size: 12px;
+}
+
+.mcp-warn {
+  color: #d7ba7d;
+  line-height: 1.5;
+  font-size: 12px;
+}
+
+.mcp-error {
+  color: #f48771;
+  line-height: 1.5;
+}
+
+.mcp-port {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mcp-port input {
+  width: 80px;
+  background: #3c3c3c;
+  border: 1px solid #4a4a4a;
+  border-radius: 4px;
+  color: #ddd;
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.mcp-actions {
+  flex-wrap: wrap;
+}
+
+.mcp-check code,
+.modal-message code {
+  font-family: Consolas, 'D2Coding', monospace;
+}
+
+/* 긴 명령도 잘리지 않고 모두 보이게: 줄을 바꿔서 그리고, 넘치면 스크롤 */
+.mcp-command {
+  max-height: 40vh;
+  overflow: auto;
+  margin: 10px 0;
+  padding: 10px 12px;
+  background: #1e1e1e;
+  border: 1px solid #3c3c3c;
+  border-radius: 4px;
+  color: #e6e6e6;
+  font-family: Consolas, 'D2Coding', monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
 }

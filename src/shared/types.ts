@@ -59,6 +59,28 @@ export interface ImportResult {
   folder?: string
 }
 
+/** 사용자의 승인을 기다리는 MCP 명령 */
+export interface McpApproval {
+  id: string
+  sessionName: string
+  /** user@host:port */
+  target: string
+  command: string
+}
+
+/** MCP 연결 상태 (토큰은 포함하지 않는다) */
+export interface McpStatus {
+  enabled: boolean
+  /** 서버가 실제로 열려 있는지 */
+  running: boolean
+  port: number
+  url: string
+  /** 실행을 허용한 세션 id */
+  allowed: string[]
+  /** 켜지 못한 이유 (포트 사용 중 등) */
+  error?: string
+}
+
 export interface SessionTree {
   folders: Folder[]
   sessions: SessionInfo[]

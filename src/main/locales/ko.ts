@@ -125,5 +125,31 @@ export const ko = {
   'import.sshConfigFolder': 'SSH config {date}',
   'import.invalidFile': 'terminal-manager에서 내보낸 세션 파일이 아닙니다.',
   'import.tooLarge': '파일이 너무 큽니다 (5MB 초과).',
-  'import.tooMany': '항목이 너무 많습니다 (최대 {max}개).'
+  'import.tooMany': '항목이 너무 많습니다 (최대 {max}개).',
+
+  // MCP 연결 (mcp.ts, mcpBroker.ts, ssh.ts)
+  'mcp.err.empty': '명령이 비어 있습니다.',
+  'mcp.err.tooLong': '명령이 너무 깁니다 (최대 {max}자).',
+  'mcp.err.hidden': '보이지 않는 글자나 제어 문자가 들어 있어 실행하지 않습니다.',
+  'mcp.err.ambiguous': '이름이 "{name}"인 세션이 여러 개입니다. id로 지정하세요.',
+  'mcp.err.notAllowed':
+    '"{name}" 세션이 없거나 허용되지 않았습니다. 앱의 MCP 연결 설정에서 허용해야 합니다.',
+  'mcp.err.denied': '사용자가 이 명령의 실행을 거부했습니다.',
+  'mcp.err.expired': '승인을 기다리는 시간이 지나 실행하지 않았습니다.',
+  'mcp.err.cancelled': '취소되었습니다.',
+  'mcp.err.changed': '승인하는 사이 세션이 바뀌었거나 허용이 풀려 실행하지 않았습니다.',
+  'mcp.err.busy': '기다리는 명령이 너무 많습니다. 잠시 뒤 다시 시도하세요.',
+  'mcp.err.exec': '명령을 실행하지 못했습니다: {message}',
+  'mcp.err.noWindow': '앱 창이 열려 있지 않아 실행할 수 없습니다.',
+  'mcp.err.noEncryption': '이 PC에서 OS 암호화를 쓸 수 없어 MCP 연결을 켤 수 없습니다.',
+  'mcp.err.noToken': '접속 토큰이 없습니다. 토큰을 새로 만드세요.',
+  'mcp.err.tokenUnreadable': '저장된 접속 토큰을 풀 수 없습니다. 토큰을 새로 만드세요.',
+  'mcp.err.port': '포트는 1024~65535 사이의 정수여야 합니다.',
+  'mcp.err.portInUse': '포트 {port}를 다른 프로그램이 쓰고 있습니다. 다른 포트로 바꾸세요.',
+  'mcp.err.noLog': '아직 실행 기록이 없습니다.',
+  'mcp.term.exit': '종료 코드 {code}',
+  'mcp.term.signal': '신호로 종료됨: {signal}',
+  'mcp.term.timeout': '시간 초과로 중지했습니다',
+  'mcp.term.user': '사용자가 중지했습니다',
+  'mcp.term.cancelled': '요청이 취소되어 중지했습니다'
 }

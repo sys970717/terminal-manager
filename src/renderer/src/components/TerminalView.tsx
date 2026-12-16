@@ -36,7 +36,10 @@ const SEARCH_OPTS: ISearchOptions = {
 /** Ctrl+휠: 이만큼 굴릴 때마다 글꼴을 1 바꾼다 (트랙패드는 작은 값이 여러 번 온다) */
 const WHEEL_STEP = 50
 
-export type TermTarget = { kind: 'local'; shell?: string } | { kind: 'ssh'; sessionId: string }
+export type TermTarget =
+  | { kind: 'local'; shell?: string }
+  /** mcp: MCP 명령만 실행하는 전용 탭 */
+  | { kind: 'ssh'; sessionId: string; mcp?: boolean }
 
 interface Props {
   target: TermTarget
@@ -46,6 +49,8 @@ interface Props {
   /** 파일 패널 열림 여부. 탭마다 따로이며 App 이 메모리에만 보관한다 (새 탭은 닫힌 채로 시작) */
   panelOpen: boolean
   onPanelChange: (open: boolean) => void
+  /** 값이 바뀌면 끊긴 탭을 다시 연결한다 (MCP 전용 탭) */
+  reconnectTick?: number
 }
 
 // 파일 패널 너비만 모든 SSH 탭이 같이 쓴다 (마지막 값을 기억). 열림 여부는 탭별 state 라 저장하지 않는다
@@ -75,7 +80,8 @@ export default function TerminalView({
   active,
   onState,
   panelOpen,
-  onPanelChange
+  onPanelChange,
+  reconnectTick = 0
 }: Props): React.JSX.Element {
   const t = useT()
   const hostRef = useRef<HTMLDivElement>(null)
@@ -187,7 +193,7 @@ export default function TerminalView({
       setState('connecting')
       const startP =
         target.kind === 'ssh'
-          ? api.connectSsh(target.sessionId, term.cols, term.rows)
+          ? api.connectSsh(target.sessionId, term.cols, term.rows, target.mcp)
           : api.spawnLocal({ shell: target.shell, cols: term.cols, rows: term.rows })
       startP.then(
         (id) => {
@@ -287,6 +293,10 @@ export default function TerminalView({
     })
     return () => cancelAnimationFrame(raf)
   }, [active])
+
+  useEffect(() => {
+    if (reconnectTick > 0) reconnectRef.current()
+  }, [reconnectTick])
 
   // 글꼴 크기가 바뀌면 (모든 탭 공통) 글꼴을 바꾸고 칸 수를 다시 맞춘다. 숨겨진 탭은 보일 때 맞춘다
   useEffect(() => {

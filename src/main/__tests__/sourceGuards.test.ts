@@ -22,12 +22,13 @@ test('전역 파일 패널 열림 키가 src(테스트 제외)에 없다', () =>
   assert.equal(hits.length, 0)
 })
 
-test('main/preload 의 setInterval 은 dev 전용 diag.ts 한 곳뿐이다 (SFTP 폴링 없음)', () => {
+// mcpHttp: 승인을 기다리는 도구 호출이 열려 있는 동안만 연결 유지 신호를 보낸다
+test('main/preload 의 setInterval 은 dev 전용 diag.ts 와 MCP 연결 유지뿐이다 (SFTP 폴링 없음)', () => {
   const hits = files
     .filter((f) => /^(main|preload)\//.test(rel(f)))
     .filter((f) => /setInterval\s*\(/.test(readFileSync(f, 'utf8')))
     .map(rel)
-  assert.deepEqual(hits, ['main/diag.ts'])
+  assert.deepEqual(hits, ['main/diag.ts', 'main/mcpHttp.ts'])
 })
 
 test('renderer 에 setInterval 이 없다', () => {

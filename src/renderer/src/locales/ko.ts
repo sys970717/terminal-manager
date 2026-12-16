@@ -201,5 +201,32 @@ export const ko = {
   'search.many': '{n}개 이상',
   'search.prev': '이전 (Shift+Enter)',
   'search.next': '다음 (Enter)',
-  'search.close': '닫기 (Esc)'
+  'search.close': '닫기 (Esc)',
+
+  // MCP 연결
+  'tabbar.mcpOn': 'MCP 연결 설정 (켜짐)',
+  'tabbar.mcpOff': 'MCP 연결 설정 (꺼짐)',
+  'mcp.title': 'MCP 연결',
+  'mcp.intro':
+    '내 PC의 다른 프로그램(MCP 클라이언트)이 허용한 세션에서 명령을 실행할 수 있게 합니다. 접속은 이 앱이 하고, 비밀번호와 키는 넘기지 않습니다. 명령은 실행 전에 매번 승인을 받습니다.',
+  'mcp.enable': 'MCP 연결 켜기',
+  'mcp.sessions': '허용할 세션',
+  'mcp.noSessions': '저장된 세션이 없습니다.',
+  'mcp.hint':
+    '체크는 바로 반영되며 토큰을 새로 만들 필요가 없습니다. 포트를 바꾸거나 토큰을 새로 만들었을 때만 접속 설정을 다시 복사하세요.',
+  'mcp.warn':
+    '명령 결과는 연결한 클라이언트로 전달되고, 그 클라이언트가 쓰는 외부 서비스로 전송될 수 있습니다. 개인정보나 비밀값이 나오는 서버는 허용하지 마세요.',
+  'mcp.port': '포트',
+  'mcp.portApply': '바꾸기',
+  'mcp.log': '실행 기록',
+  'mcp.resetToken': '토큰 새로 만들기',
+  'mcp.tokenReset': '토큰을 새로 만들었습니다. 접속 설정을 다시 복사해 클라이언트에 넣으세요.',
+  'mcp.copy': '접속 설정 복사',
+  'mcp.copied': '접속 설정을 복사했습니다. 토큰이 들어 있으니 다른 사람에게 보내지 마세요.',
+  'mcp.ask.title': '이 명령을 실행할까요?',
+  'mcp.ask.note': 'MCP 클라이언트가 요청했습니다. 결과는 그 클라이언트로 전달됩니다.',
+  'mcp.ask.lines': '{n}줄짜리 명령입니다. 끝까지 확인하세요.',
+  'mcp.ask.more': '대기 {n}개',
+  'mcp.ask.deny': '거부',
+  'mcp.ask.allow': '이번만 실행'
 }

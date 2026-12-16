@@ -7,6 +7,7 @@ import { createGauge } from './gauge'
 import { t, type MainKey } from './i18n.ts'
 import { sendToOwner } from './ownerSend.ts'
 import { notifyShellOpened, notifyShellFailed } from './windows.ts'
+import type { ExecResult } from './execCapture.ts'
 import type { RemoteListing, RemoveResult, UploadProgress } from '../shared/types'
 
 /**
@@ -26,6 +27,8 @@ export interface TermBackend {
   write(data: string): void
   resize(cols: number, rows: number): void
   kill(): void
+  /** SSH 터미널만: 명령 하나를 별도 채널에서 실행하고 결과를 돌려준다 (MCP). 탭에도 보여 준다 */
+  exec?(command: string, opts: { timeoutMs: number; signal: AbortSignal }): Promise<ExecResult>
   /** SSH 터미널만: 로컬 파일/폴더를 원격 폴더(remoteDir, 없으면 home)로 업로드 */
   upload?(localPaths: string[], remoteDir?: string): Promise<void>
   /** SSH 터미널만: 원격 폴더 목록 (path 가 없으면 home) */
@@ -47,6 +50,19 @@ const registry = createTermRegistry<TermBackend, WebContents>()
 const ptyGauge = createGauge() // 살아 있는 로컬 pty 수. 프로세스가 실제로 종료될 때 내려간다
 const watchedOwners = new WeakSet<WebContents>()
 let nextId = 1
+// MCP 전용 탭: 세션 id → 터미널 id. 사용자가 쓰는 탭에는 MCP 명령을 섞지 않는다
+const mcpTerms = new Map<string, number>()
+let onMcpTerm: (sessionId: string) => void = () => {}
+
+/** 살아 있는 MCP 탭 (접속 중 포함) */
+export function getMcpTerm(sessionId: string): TermBackend | undefined {
+  const id = mcpTerms.get(sessionId)
+  return id === undefined ? undefined : registry.get(id)
+}
+/** MCP 탭이 열릴 때 알림을 받는다 */
+export function setMcpTermListener(cb: (sessionId: string) => void): void {
+  onMcpTerm = cb
+}
 let registered = false
 
 /** dev 진단용: 레지스트리와 pty 개수 */
@@ -156,12 +172,19 @@ export function registerTermHandlers(): void {
   })
 
   // SSH 는 접속 과정(키 확인, 인증)을 터미널에 바로 보여주기 위해 id 를 먼저 돌려주고 비동기로 연결
-  ipcMain.handle('term:connectSsh', (e, sessionId: string, cols: number, rows: number) => {
-    const id = nextId++
-    const owner = e.sender
-    track(owner, id, connectSsh(owner, emitterFor(id, owner), sessionId, cols, rows))
-    return id
-  })
+  ipcMain.handle(
+    'term:connectSsh',
+    (e, sessionId: string, cols: number, rows: number, mcp?: boolean) => {
+      const id = nextId++
+      const owner = e.sender
+      track(owner, id, connectSsh(owner, emitterFor(id, owner), sessionId, cols, rows))
+      if (mcp === true) {
+        mcpTerms.set(sessionId, id)
+        onMcpTerm(sessionId)
+      }
+      return id
+    }
+  )
 
   ipcMain.on('term:write', (_e, id: number, data: string) => registry.get(id)?.write(data))
   ipcMain.on('term:resize', (_e, id: number, cols: number, rows: number) => {
