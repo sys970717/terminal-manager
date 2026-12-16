@@ -1349,6 +1349,12 @@ kbd {
   align-self: center;
 }
 
+.mcp-hint {
+  color: #999;
+  line-height: 1.5;
+  font-size: 12px;
+}
+
 .mcp-warn {
   color: #d7ba7d;
   line-height: 1.5;

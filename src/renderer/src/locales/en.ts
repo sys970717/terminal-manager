@@ -215,6 +215,8 @@ export const en: { [K in keyof typeof ko]: string } = {
   'mcp.enable': 'Turn on MCP connection',
   'mcp.sessions': 'Allowed sessions',
   'mcp.noSessions': 'No saved sessions.',
+  'mcp.hint':
+    'Changes here apply right away, with no new token needed. Copy the client config again only after you change the port or create a new token.',
   'mcp.warn':
     'Command output goes to the connected client, which may send it to an outside service. Do not allow servers that show personal data or secrets.',
   'mcp.port': 'Port',

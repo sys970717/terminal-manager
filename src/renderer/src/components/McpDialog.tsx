@@ -96,6 +96,7 @@ export function McpDialog({
           </label>
         ))}
       </div>
+      <p className="mcp-hint">{t('mcp.hint')}</p>
       <p className="mcp-warn">{t('mcp.warn')}</p>
 
       <form
